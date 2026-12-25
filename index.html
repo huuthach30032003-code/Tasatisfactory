@@ -1318,17 +1318,29 @@ document.addEventListener('fullscreenchange',()=>{fsb.hidden=!!isFull();setTimeo
 function goFull(on=true){const el=document.documentElement,f=on?el.requestFullscreen||el.webkitRequestFullscreen:document.exitFullscreen||document.webkitExitFullscreen;
   const fail=()=>!warned&&(warned=true)&&toast('Trình xem này không cho toàn màn hình. Hãy mở file bằng Chrome.');
   if(!f)return fail();if(!!isFull()===on)return;try{const p=on?f.call(el,{navigationUI:'hide'}):f.call(document);if(p&&p.catch)p.catch(fail)}catch(e){fail()}}
+const PARTS=['','-intro','-q','-crew','-cut','-wreck'];
+function exportSave(box){if(seenIntro())save();const o={};for(const k of PARTS){const v=localStorage.getItem(SAVE+k);if(v!==null)o[k]=v}
+  if(!o['']){box.value='';return toast('Ở đây chưa có ván nào để xuất')}
+  box.value=JSON.stringify(o);box.select();const ok=()=>toast('📋 Đã sao chép mã ván'),old=()=>document.execCommand('copy')?ok():toast('Hãy giữ tay vào ô mã rồi chọn Sao chép');
+  navigator.clipboard?navigator.clipboard.writeText(box.value).then(ok,old):old()}
+function importSave(box){try{const o=JSON.parse(box.value.trim());if(!Array.isArray(JSON.parse(o['']).b))throw 0;
+    for(const k of PARTS)o[k]===undefined?localStorage.removeItem(SAVE+k):localStorage.setItem(SAVE+k,o[k]);
+    Storage.prototype.setItem=()=>{};location.reload()}catch(e){toast('Mã ván không đúng hoặc bị thiếu')}}
 function showMenu(page){
   const btns=[];let text='Sống sót, xây nhà máy và tìm đường về nhà.';
   if(page==='help'){text='Giữ tay trên mỏ để đào. Chạm cây để chặt, chạm ruộng để gặt. Chạm xác phi thuyền để tháo lấy nguyên liệu. Mở HUB để chế đồ và lên Tier. Làm theo nhiệm vụ 📜 ở đầu màn hình.';btns.push(['⬅️ Quay lại',()=>showMenu()])}
   else if(page==='new'){text='Xoá nhà máy hiện tại và chơi lại từ đầu? Không khôi phục được.';btns.push(['↩️ Giữ lại',()=>showMenu()],['🗑️ Xoá và chơi mới',startNew])}
+  else if(page==='move'){text='Bản cũ: bấm Xuất. Bản mới: dán mã vào ô rồi bấm Nhập (ván ở bản mới sẽ bị thay).';const box=()=>menu.querySelector('textarea');
+    btns.push(['📤 Xuất và sao chép',()=>exportSave(box()),'main'],['📥 Nhập ván',()=>importSave(box())],['⬅️ Quay lại',()=>showMenu()])}
   else{const seen=seenIntro();
     btns.push([seen?'▶️ Tiếp tục':'▶️ Bắt đầu',()=>{menu.hidden=true;goFull();if(!seen)intro()},'main']);
     if(seen)btns.push(['💾 Lưu game',()=>{toast(save()?'💾 Đã lưu':'Không lưu được');menu.hidden=true}],['🆕 Chơi mới',()=>showMenu('new')]);
     btns.push([isFull()?'🗗 Thoát toàn màn hình':'⛶ Toàn màn hình',()=>{wantFull=!isFull();warned=false;goFull(wantFull);menu.hidden=true}]);
+    btns.push(['🔁 Chuyển ván',()=>showMenu('move')]);
     btns.push(['❓ Cách chơi',()=>showMenu('help')],['⚙️ Tuỳ chọn khác',()=>{menu.hidden=true;openPanel('menu')}])}
   menu.innerHTML=ART+`<h1>🏭 Nhà Máy Tự Động</h1><p>${text}</p>`;
   for(const[t,f,c]of btns){const b=document.createElement('button');b.textContent=t;b.className=c||'';b.onclick=f;menu.appendChild(b)}
+  if(page==='move'){const t=document.createElement('textarea');t.placeholder='Mã ván';t.style.cssText='width:min(280px,100%);height:90px;flex:none;user-select:text;-webkit-user-select:text';menu.querySelector('p').after(t)}
   menu.hidden=false;
 }
 $('bMenu').onclick=()=>{cancel();closePanel();showMenu()};
